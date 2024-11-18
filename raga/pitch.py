@@ -1,0 +1,69 @@
+"""基频（F0）估计。
+
+面向单声部乐音的时域基频估计，提供自相关与 YIN 两种互补方法，并由
+:func:`estimate_f0` 统一分派。所有估计器都以帧为单位工作，返回长度为帧数的一维数组，
+无基音（静音 / 噪声）帧记为 ``0.0``。
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from raga.exceptions import InvalidParameterError
+from raga.framing import frame_signal
+from raga.utils import FloatArray, as_float_array, next_power_of_two
+
+# 面向乐器的默认搜索范围（Hz）：约 A1 到 C7。
+DEFAULT_FMIN = 55.0
+DEFAULT_FMAX = 2093.0
+
+
+def _autocorrelate(frames: FloatArray) -> FloatArray:
+    """逐帧自相关（Wiener–Khinchin，用 FFT 加速），只保留非负滞后。"""
+    n = frames.shape[1]
+    nfft = next_power_of_two(2 * n)
+    spec = np.fft.rfft(frames, n=nfft, axis=1)
+    power = spec * np.conj(spec)
+    ac = np.fft.irfft(power, n=nfft, axis=1)[:, :n]
+    return ac.astype(np.float64)
+
+
+def f0_autocorrelation(
+    signal: FloatArray,
+    sample_rate: int,
+    fmin: float = DEFAULT_FMIN,
+    fmax: float = DEFAULT_FMAX,
+    frame_length: int = 2048,
+    hop_length: int = 512,
+    voicing_threshold: float = 0.3,
+) -> FloatArray:
+    """自相关法估计 F0。
+
+    在滞后区间 ``[sr/fmax, sr/fmin]`` 内寻找自相关峰值，峰值滞后即基音周期，并用抛物
+    线插值细化到亚样本。峰值与零滞后能量之比低于 ``voicing_threshold`` 时判为无基音。
+    """
+    max_lag = int(np.ceil(sample_rate / fmin))
+    min_lag = max(1, int(np.floor(sample_rate / fmax)))
+    if max_lag >= frame_length:
+        raise InvalidParameterError("frame_length 太短，无法覆盖 fmin 对应的周期")
+
+    frames = frame_signal(as_float_array(signal), frame_length, hop_length)
+    frames = frames - frames.mean(axis=1, keepdims=True)
+    ac = _autocorrelate(frames)
+
+    r0 = ac[:, 0]
+    segment = ac[:, min_lag : max_lag + 1]
+    best = np.argmax(segment, axis=1) + min_lag
+    peak = ac[np.arange(ac.shape[0]), best]
+
+    # 抛物线插值：用峰值两侧邻点把整数滞后细化到亚样本，减小量化误差。
+    rows = np.arange(ac.shape[0])
+    left = ac[rows, best - 1]
+    right = ac[rows, best + 1]
+    denom = left - 2.0 * peak + right
+    with np.errstate(divide="ignore", invalid="ignore"):
+        shift = np.where(denom != 0.0, 0.5 * (left - right) / denom, 0.0)
+        refined = best + np.clip(shift, -0.5, 0.5)
+        f0 = np.where(refined > 0, sample_rate / refined, 0.0)
+    voiced = (r0 > 0) & (peak > voicing_threshold * r0)
+    return np.where(voiced, f0, 0.0)
