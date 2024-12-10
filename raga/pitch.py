@@ -7,7 +7,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import numpy as np
+from numpy.typing import NDArray
 
 from raga.exceptions import InvalidParameterError
 from raga.framing import frame_signal
@@ -146,3 +149,34 @@ def f0_yin(
         if period > 0.0:
             f0[i] = sample_rate / period
     return f0
+
+
+#: 方法名 -> 估计函数的映射，供 :func:`estimate_f0` 分派。
+_METHODS: dict[str, Callable[..., FloatArray]] = {
+    "autocorrelation": f0_autocorrelation,
+    "yin": f0_yin,
+}
+
+
+def estimate_f0(
+    signal: FloatArray,
+    sample_rate: int,
+    method: str = "yin",
+    **kwargs: object,
+) -> FloatArray:
+    """按名称选择估计器的统一入口。
+
+    ``method`` 可取 ``"autocorrelation"`` 或 ``"yin"``，其余关键字参数原样透传给对应
+    实现。
+    """
+    try:
+        fn = _METHODS[method]
+    except KeyError:
+        valid = ", ".join(sorted(_METHODS))
+        raise InvalidParameterError(f"未知的 F0 估计方法 {method!r}，可选：{valid}") from None
+    return fn(signal, sample_rate, **kwargs)
+
+
+def voiced_flags(f0: FloatArray) -> NDArray[np.bool_]:
+    """把 F0 序列转成布尔的“有基音”标记（``f0 > 0``）。"""
+    return f0 > 0.0
