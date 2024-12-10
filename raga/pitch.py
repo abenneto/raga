@@ -14,6 +14,7 @@ from numpy.typing import NDArray
 
 from raga.exceptions import InvalidParameterError
 from raga.framing import frame_signal
+from raga.theory import hz_to_midi
 from raga.utils import FloatArray, as_float_array, next_power_of_two
 
 # 面向乐器的默认搜索范围（Hz）：约 A1 到 C7。
@@ -180,3 +181,18 @@ def estimate_f0(
 def voiced_flags(f0: FloatArray) -> NDArray[np.bool_]:
     """把 F0 序列转成布尔的“有基音”标记（``f0 > 0``）。"""
     return f0 > 0.0
+
+
+def f0_to_midi(f0: FloatArray, quantize: bool = False) -> FloatArray:
+    """把 F0 轨迹（Hz）转成 MIDI 音高轨迹。
+
+    无基音帧（``f0 <= 0``）在结果里记为 ``NaN``，方便绘图或后续按帧忽略。``quantize``
+    为真时四舍五入到最近的半音，得到便于符号化的整数音高（仍以浮点存放）。
+    """
+    f0 = as_float_array(f0)
+    voiced = f0 > 0.0
+    midi = np.full(f0.shape, np.nan, dtype=np.float64)
+    midi[voiced] = hz_to_midi(f0[voiced])
+    if quantize:
+        midi[voiced] = np.round(midi[voiced])
+    return midi
