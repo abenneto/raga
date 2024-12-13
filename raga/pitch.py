@@ -56,12 +56,11 @@ def f0_autocorrelation(
     ac = _autocorrelate(frames)
 
     r0 = ac[:, 0]
-    segment = ac[:, min_lag : max_lag + 1]
-    best = np.argmax(segment, axis=1) + min_lag
-    peak = ac[np.arange(ac.shape[0]), best]
+    best = _pick_peak_lag(ac, min_lag, max_lag)
+    rows = np.arange(ac.shape[0])
+    peak = ac[rows, best]
 
     # 抛物线插值：用峰值两侧邻点把整数滞后细化到亚样本，减小量化误差。
-    rows = np.arange(ac.shape[0])
     left = ac[rows, best - 1]
     right = ac[rows, best + 1]
     denom = left - 2.0 * peak + right
@@ -71,6 +70,25 @@ def f0_autocorrelation(
         f0 = np.where(refined > 0, sample_rate / refined, 0.0)
     voiced = (r0 > 0) & (peak > voicing_threshold * r0)
     return np.where(voiced, f0, 0.0)
+
+
+def _pick_peak_lag(ac: FloatArray, min_lag: int, max_lag: int) -> NDArray[np.intp]:
+    """在 ``[min_lag, max_lag]`` 内为每帧挑选自相关峰值对应的滞后。
+
+    直接取区间最大值时，纯音自相关主瓣的下降沿会让 ``argmax`` 落在 ``min_lag`` 附近，
+    从而低估周期、抬高八度。这里改成只在“局部极大”（严格大于左右邻点）里挑最高者，
+    局部极大恰好落在周期的整数倍上，能避开主瓣误判；若某帧没有局部极大再退回区间最大。
+    """
+    hi = min(max_lag, ac.shape[1] - 2)
+    segment = ac[:, min_lag : hi + 1]
+    left = ac[:, min_lag - 1 : hi]
+    right = ac[:, min_lag + 1 : hi + 2]
+    is_peak = (segment > left) & (segment >= right)
+    masked = np.where(is_peak, segment, -np.inf)
+    has_peak = np.any(is_peak, axis=1)
+    local = np.argmax(masked, axis=1)
+    plain = np.argmax(segment, axis=1)
+    return np.where(has_peak, local, plain).astype(np.intp) + min_lag
 
 
 def _difference_function(frame: FloatArray, tau_max: int) -> FloatArray:
