@@ -148,11 +148,13 @@ def f0_yin(
     frame_length: int = 2048,
     hop_length: int = 512,
     threshold: float = 0.1,
+    energy_threshold: float = 1e-5,
 ) -> FloatArray:
     """YIN 算法估计 F0（de Cheveigné & Kawahara, 2002）。
 
     相比裸自相关，CMNDF + 绝对阈值能显著减少倍频 / 半频错误，抛物线插值进一步提供亚
-    样本精度。找不到低于阈值的滞后即判为无基音。
+    样本精度。找不到低于阈值的滞后即判为无基音；能量低于 ``energy_threshold`` 的帧
+    （静音 / 底噪）直接跳过，否则全零帧的 CMNDF 会退化出一个虚假峰。
     """
     max_lag = int(np.ceil(sample_rate / fmin))
     min_lag = max(1, int(np.floor(sample_rate / fmax)))
@@ -160,8 +162,11 @@ def f0_yin(
         raise InvalidParameterError("frame_length 太短，无法覆盖 fmin 对应的周期")
 
     frames = frame_signal(as_float_array(signal), frame_length, hop_length)
+    energies = np.mean(frames * frames, axis=1)
     f0 = np.zeros(frames.shape[0], dtype=np.float64)
     for i, frame in enumerate(frames):
+        if energies[i] < energy_threshold:
+            continue
         diff = _difference_function(frame, max_lag + 1)
         cmndf = _cumulative_mean_normalized_difference(diff)
         period = _yin_frame(cmndf, min_lag, threshold)
