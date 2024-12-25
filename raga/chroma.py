@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from raga.spectral import fft_frequencies
+from raga.spectral import fft_frequencies, stft
 from raga.theory import SEMITONES_PER_OCTAVE, hz_to_midi
-from raga.utils import FloatArray
+from raga.utils import FloatArray, as_float_array
 
 
 def pitch_class_map(sample_rate: int, n_fft: int, fmin: float = 55.0) -> np.ndarray:
@@ -25,3 +25,28 @@ def pitch_class_map(sample_rate: int, n_fft: int, fmin: float = 55.0) -> np.ndar
     midi = np.round(hz_to_midi(freqs[valid])).astype(np.int64)
     classes[valid] = np.mod(midi, SEMITONES_PER_OCTAVE)
     return classes
+
+
+def chromagram(
+    signal: FloatArray,
+    sample_rate: int,
+    n_fft: int = 4096,
+    hop_length: int = 1024,
+    fmin: float = 55.0,
+    power: float = 2.0,
+) -> FloatArray:
+    """计算色度图，返回 ``(n_frames, 12)`` 的矩阵，列对应 C, C#, ..., B。
+
+    每帧把功率谱按频点音级累加到 12 个桶里。``n_fft`` 默认取得较大，以便在低音区把相邻
+    半音分开——频率分辨率 ``sr / n_fft`` 需要小于最低音附近的半音间隔。
+    """
+    spec = np.abs(stft(as_float_array(signal), n_fft=n_fft, hop_length=hop_length)) ** power
+    classes = pitch_class_map(sample_rate, n_fft, fmin=fmin)
+
+    n_frames = spec.shape[0]
+    chroma = np.zeros((n_frames, SEMITONES_PER_OCTAVE), dtype=np.float64)
+    for pc in range(SEMITONES_PER_OCTAVE):
+        cols = classes == pc
+        if np.any(cols):
+            chroma[:, pc] = spec[:, cols].sum(axis=1)
+    return chroma
