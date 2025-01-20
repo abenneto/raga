@@ -6,8 +6,12 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import numpy as np
 
+from raga.chroma import chromagram, mean_chroma
+from raga.theory import SEMITONES_PER_OCTAVE, pitch_class_name
 from raga.utils import FloatArray
 
 # Krumhansl & Kessler (1982) 的调性感知权重（未归一化），分别对应大调与小调。
@@ -34,3 +38,43 @@ def _correlate(chroma_vec: FloatArray, profile: FloatArray) -> float:
     if denom == 0:
         return 0.0
     return float(np.dot(a, b) / denom)
+
+
+@dataclass(frozen=True)
+class KeyResult:
+    """一次调性估计的结果。
+
+    ``tonic`` 为主音音级（0..11），``mode`` 为 ``"major"`` 或 ``"minor"``，``score`` 是
+    与最佳模板的相关系数（越接近 1 越自信）。
+    """
+
+    tonic: int
+    mode: str
+    score: float
+
+    @property
+    def name(self) -> str:
+        """人类可读的调名，如 ``"C major"`` / ``"A minor"``。"""
+        return f"{pitch_class_name(self.tonic)} {self.mode}"
+
+
+def key_from_chroma(chroma_vec: FloatArray) -> KeyResult:
+    """在一个 12 维平均色度向量上评估 24 个大小调模板，返回最佳者。"""
+    best = KeyResult(tonic=0, mode="major", score=-2.0)
+    for tonic in range(SEMITONES_PER_OCTAVE):
+        for mode, profile in (("major", KRUMHANSL_MAJOR), ("minor", KRUMHANSL_MINOR)):
+            score = _correlate(chroma_vec, _rotate(profile, tonic))
+            if score > best.score:
+                best = KeyResult(tonic=tonic, mode=mode, score=score)
+    return best
+
+
+def estimate_key(
+    signal: FloatArray,
+    sample_rate: int,
+    n_fft: int = 4096,
+    hop_length: int = 1024,
+) -> KeyResult:
+    """从音频估计整体调性：先求平均色度，再做模板相关。"""
+    chroma = chromagram(signal, sample_rate, n_fft=n_fft, hop_length=hop_length)
+    return key_from_chroma(mean_chroma(chroma))
