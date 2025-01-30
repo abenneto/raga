@@ -18,6 +18,10 @@ CHORD_INTERVALS: dict[str, tuple[int, ...]] = {
     "maj7": (0, 4, 7, 11),
     "min7": (0, 3, 7, 10),
     "7": (0, 4, 7, 10),
+    "dim": (0, 3, 6),
+    "aug": (0, 4, 8),
+    "sus4": (0, 5, 7),
+    "sus2": (0, 2, 7),
 }
 
 
@@ -32,5 +36,36 @@ def _template_from_intervals(intervals: tuple[int, ...]) -> FloatArray:
 def _root_label(root: int, quality: str) -> str:
     """拼出和弦名，如 ``0, "maj" -> "C"``、``2, "min7" -> "Dm7"``。"""
     root_name = pitch_class_name(root)
-    suffix = {"maj": "", "min": "m", "maj7": "maj7", "min7": "m7", "7": "7"}[quality]
+    suffix = {
+        "maj": "",
+        "min": "m",
+        "maj7": "maj7",
+        "min7": "m7",
+        "7": "7",
+        "dim": "dim",
+        "aug": "aug",
+        "sus4": "sus4",
+        "sus2": "sus2",
+    }[quality]
     return f"{root_name}{suffix}"
+
+
+def chord_templates(
+    qualities: tuple[str, ...] | None = None,
+) -> tuple[list[str], FloatArray]:
+    """构造全部（根音 × 品质）和弦模板。
+
+    返回 ``(labels, matrix)``：``labels`` 是长度 ``N`` 的和弦名列表，``matrix`` 是形状
+    ``(N, 12)`` 的模板矩阵，每行已单位化，可直接与归一化色度做点积当作相似度。默认覆盖
+    :data:`CHORD_INTERVALS` 的全部品质。
+    """
+    names = list(qualities) if qualities is not None else list(CHORD_INTERVALS)
+    labels: list[str] = []
+    rows: list[FloatArray] = []
+    for quality in names:
+        base = CHORD_INTERVALS[quality]
+        for root in range(SEMITONES_PER_OCTAVE):
+            intervals = tuple(root + s for s in base)
+            rows.append(_template_from_intervals(intervals))
+            labels.append(_root_label(root, quality))
+    return labels, np.vstack(rows)
