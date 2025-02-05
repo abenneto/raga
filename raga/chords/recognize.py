@@ -41,6 +41,24 @@ def label_frames(chroma: FloatArray, qualities: tuple[str, ...] | None = None) -
     return [labels[best[i]] if active[i] else "N" for i in range(norm.shape[0])]
 
 
+def smooth_labels(labels: list[str], window: int = 5) -> list[str]:
+    """对帧级标签做滑动“众数”平滑，抑制相邻帧之间的抖动。
+
+    真实和弦通常持续多帧，孤立的单帧跳变多半是色度噪声。这里在长度为 ``window`` 的滑窗
+    里取出现次数最多的标签作为中心帧的输出；``window <= 1`` 时原样返回。
+    """
+    if window <= 1 or len(labels) <= window:
+        return list(labels)
+    half = window // 2
+    out: list[str] = []
+    for i in range(len(labels)):
+        lo = max(0, i - half)
+        hi = min(len(labels), i + half + 1)
+        window_labels = labels[lo:hi]
+        out.append(max(set(window_labels), key=window_labels.count))
+    return out
+
+
 def _segments_from_labels(
     labels: list[str], hop_length: int, sample_rate: int
 ) -> list[ChordSegment]:
@@ -52,7 +70,9 @@ def _segments_from_labels(
     start_idx = 0
     for i in range(1, len(labels)):
         if labels[i] != labels[start_idx]:
-            segments.append(ChordSegment(labels[start_idx], float(times[start_idx]), float(times[i])))
+            segments.append(
+                ChordSegment(labels[start_idx], float(times[start_idx]), float(times[i]))
+            )
             start_idx = i
     last_end = float(times[-1] + hop_length / sample_rate)
     segments.append(ChordSegment(labels[start_idx], float(times[start_idx]), last_end))
@@ -65,8 +85,13 @@ def recognize_chords(
     n_fft: int = 4096,
     hop_length: int = 2048,
     qualities: tuple[str, ...] | None = None,
+    smooth: int = 5,
 ) -> list[ChordSegment]:
-    """从音频识别和弦进行，返回和弦段列表。"""
+    """从音频识别和弦进行，返回和弦段列表。
+
+    ``smooth`` 为帧级标签的中值平滑窗口（帧数），设为 0 或 1 关闭平滑。
+    """
     chroma = chromagram(signal, sample_rate, n_fft=n_fft, hop_length=hop_length)
     labels = label_frames(chroma, qualities)
+    labels = smooth_labels(labels, window=smooth)
     return _segments_from_labels(labels, hop_length, sample_rate)
