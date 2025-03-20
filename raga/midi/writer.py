@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from raga.exceptions import MidiError
 from raga.midi.message import (
@@ -14,6 +15,7 @@ from raga.midi.message import (
     end_of_track,
     note_off,
     note_on,
+    set_tempo,
     track_name,
 )
 
@@ -66,3 +68,47 @@ class MidiTrack:
             prev_tick = tick
         stream += encode_varlen(0) + end_of_track()
         return bytes(stream)
+
+
+def _chunk(tag: bytes, body: bytes) -> bytes:
+    """把 ``body`` 包成 ``<tag><uint32 长度><body>`` 的 SMF 块。"""
+    return tag + len(body).to_bytes(4, "big") + body
+
+
+@dataclass
+class MidiFile:
+    """一个 SMF 文件：若干轨道 + 全局速度与分辨率。"""
+
+    ticks_per_beat: int = 480
+    tempo_bpm: float = 120.0
+    tracks: list[MidiTrack] = field(default_factory=list)
+
+    def add_track(self, track: MidiTrack) -> None:
+        self.tracks.append(track)
+
+    def to_bytes(self) -> bytes:
+        """序列化成完整的 SMF 字节流。
+
+        单轨用 format 0，多轨用 format 1。速度事件写在第一条轨道开头，作用于整曲。
+        """
+        if not self.tracks:
+            raise MidiError("至少需要一条轨道")
+        fmt = 0 if len(self.tracks) == 1 else 1
+        header = (
+            fmt.to_bytes(2, "big")
+            + len(self.tracks).to_bytes(2, "big")
+            + self.ticks_per_beat.to_bytes(2, "big")
+        )
+        out = _chunk(b"MThd", header)
+
+        tempo_prefix = encode_varlen(0) + set_tempo(int(round(60_000_000 / self.tempo_bpm)))
+        for i, track in enumerate(self.tracks):
+            body = track._encode()
+            if i == 0:
+                body = tempo_prefix + body
+            out += _chunk(b"MTrk", body)
+        return out
+
+    def save(self, path: str | Path) -> None:
+        """写出到磁盘。"""
+        Path(path).write_bytes(self.to_bytes())
