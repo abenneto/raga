@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from raga.exceptions import InvalidParameterError
+from raga.midi.writer import MidiFile, MidiTrack
 from raga.theory import midi_to_note_name
 
 
@@ -68,3 +69,25 @@ class Score:
     @property
     def duration(self) -> float:
         return max((t.duration for t in self.tracks), default=0.0)
+
+
+def _seconds_to_ticks(seconds: float, tempo_bpm: float, ticks_per_beat: int) -> int:
+    """把秒换算成 tick：``秒 * (bpm/60) * ticks_per_beat``。"""
+    return int(round(seconds * (tempo_bpm / 60.0) * ticks_per_beat))
+
+
+def score_to_midi(score: Score, ticks_per_beat: int = 480) -> MidiFile:
+    """把 :class:`Score` 转成可写出的 :class:`~raga.midi.writer.MidiFile`。
+
+    时间按全局速度从秒换算为 tick。零时长音符（换算后 <1 tick）会被抬到 1 tick，避免
+    :class:`~raga.midi.writer.NoteEvent` 因非正时值报错。
+    """
+    midi = MidiFile(ticks_per_beat=ticks_per_beat, tempo_bpm=score.tempo_bpm, tracks=[])
+    for track in score.tracks:
+        mtrack = MidiTrack(name=track.name)
+        for note in track.notes:
+            start = _seconds_to_ticks(note.start, score.tempo_bpm, ticks_per_beat)
+            dur = _seconds_to_ticks(note.duration, score.tempo_bpm, ticks_per_beat)
+            mtrack.add_note(note.pitch, start, max(1, dur), velocity=note.velocity)
+        midi.add_track(mtrack)
+    return midi
