@@ -29,3 +29,31 @@ def scale_intervals(name: str) -> tuple[int, ...]:
     except KeyError:
         valid = ", ".join(sorted(SCALES))
         raise InvalidParameterError(f"未知的调式 {name!r}，可选：{valid}") from None
+
+
+def build_scale(tonic: int, name: str, low: int = 48, high: int = 84) -> list[int]:
+    """在 ``[low, high]`` 音域内列出某调式的全部 MIDI 音高（升序）。
+
+    ``tonic`` 为主音音级（0..11）。例如 ``build_scale(0, "major")`` 给出该音域里的所有 C
+    大调白键。音域默认约为 C3..C6，覆盖常见旋律范围。
+    """
+    intervals = scale_intervals(name)
+    pitches = [
+        pitch
+        for pitch in range(low, high + 1)
+        if (pitch - tonic) % 12 in intervals
+    ]
+    return pitches
+
+
+def snap_to_scale(pitch: int, tonic: int, name: str) -> int:
+    """把任意 MIDI 音高吸附到最近的音阶内音（平局时取较低者）。"""
+    intervals = scale_intervals(name)
+    best = pitch
+    best_dist = 128
+    for delta in range(-6, 7):
+        candidate = pitch + delta
+        if (candidate - tonic) % 12 in intervals and abs(delta) < best_dist:
+            best_dist = abs(delta)
+            best = candidate
+    return best
