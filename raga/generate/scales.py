@@ -38,11 +38,7 @@ def build_scale(tonic: int, name: str, low: int = 48, high: int = 84) -> list[in
     大调白键。音域默认约为 C3..C6，覆盖常见旋律范围。
     """
     intervals = scale_intervals(name)
-    pitches = [
-        pitch
-        for pitch in range(low, high + 1)
-        if (pitch - tonic) % 12 in intervals
-    ]
+    pitches = [pitch for pitch in range(low, high + 1) if (pitch - tonic) % 12 in intervals]
     return pitches
 
 
