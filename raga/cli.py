@@ -16,8 +16,35 @@ from __future__ import annotations
 import argparse
 import sys
 from collections.abc import Sequence
+from pathlib import Path
+
+import numpy as np
 
 from raga import __version__
+from raga.exceptions import RagaError
+from raga.io import read_wav
+from raga.pitch import estimate_f0, f0_to_midi
+
+
+def _load_input(path: str) -> tuple:
+    """读取输入音频，文件不存在时给出清晰的报错而非底层栈信息。"""
+    if not Path(path).is_file():
+        raise RagaError(f"找不到输入文件：{path}")
+    return read_wav(path)
+
+
+def _cmd_pitch(args: argparse.Namespace) -> int:
+    signal, sr = _load_input(args.input)
+    f0 = estimate_f0(signal, sr, method=args.method, hop_length=args.hop)
+    voiced = float((f0 > 0).mean())
+    if args.output:
+        midi = f0_to_midi(f0)
+        rows = np.column_stack([f0, midi])
+        np.savetxt(args.output, rows, delimiter=",", header="f0_hz,midi", comments="")
+        print(f"F0 帧数 {f0.size}，浊音占比 {voiced:.1%} -> {args.output}")
+    else:
+        print(f"F0 帧数 {f0.size}，浊音占比 {voiced:.1%}")
+    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -27,7 +54,15 @@ def build_parser() -> argparse.ArgumentParser:
         description="音乐信息检索与符号生成工具箱",
     )
     parser.add_argument("--version", action="store_true", help="打印版本号后退出")
-    parser.add_subparsers(dest="command")
+    subparsers = parser.add_subparsers(dest="command")
+
+    pitch = subparsers.add_parser("pitch", help="估计基频轨迹")
+    pitch.add_argument("input", help="输入 WAV 文件路径")
+    pitch.add_argument("-o", "--output", help="把 (f0,midi) 写成 CSV 的路径")
+    pitch.add_argument("--method", default="yin", choices=["yin", "autocorrelation"])
+    pitch.add_argument("--hop", type=int, default=512, help="帧移（样点）")
+    pitch.set_defaults(handler=_cmd_pitch)
+
     return parser
 
 
