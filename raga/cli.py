@@ -21,8 +21,10 @@ from pathlib import Path
 import numpy as np
 
 from raga import __version__
+from raga.chords import recognize_chords
 from raga.exceptions import RagaError
 from raga.io import read_wav
+from raga.key import estimate_key
 from raga.pitch import estimate_f0, f0_to_midi
 
 
@@ -47,6 +49,23 @@ def _cmd_pitch(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_chords(args: argparse.Namespace) -> int:
+    signal, sr = _load_input(args.input)
+    segments = recognize_chords(signal, sr)
+    named = [s for s in segments if s.label != "N"]
+    print(f"识别到 {len(named)} 个和弦段：")
+    for seg in named:
+        print(f"  {seg.start:6.2f}s - {seg.end:6.2f}s  {seg.label}")
+    return 0
+
+
+def _cmd_key(args: argparse.Namespace) -> int:
+    signal, sr = _load_input(args.input)
+    result = estimate_key(signal, sr)
+    print(f"调性：{result.name}（相关度 {result.score:.3f}）")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """构造顶层参数解析器及各子命令。"""
     parser = argparse.ArgumentParser(
@@ -62,6 +81,14 @@ def build_parser() -> argparse.ArgumentParser:
     pitch.add_argument("--method", default="yin", choices=["yin", "autocorrelation"])
     pitch.add_argument("--hop", type=int, default=512, help="帧移（样点）")
     pitch.set_defaults(handler=_cmd_pitch)
+
+    chords = subparsers.add_parser("chords", help="识别和弦进行")
+    chords.add_argument("input", help="输入 WAV 文件路径")
+    chords.set_defaults(handler=_cmd_chords)
+
+    key = subparsers.add_parser("key", help="估计整体调性")
+    key.add_argument("input", help="输入 WAV 文件路径")
+    key.set_defaults(handler=_cmd_key)
 
     return parser
 
