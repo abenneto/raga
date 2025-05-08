@@ -26,6 +26,7 @@ from raga.exceptions import RagaError
 from raga.io import read_wav
 from raga.key import estimate_key
 from raga.pitch import estimate_f0, f0_to_midi
+from raga.tempo import track_beats
 
 
 def _load_input(path: str) -> tuple:
@@ -66,6 +67,15 @@ def _cmd_key(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_tempo(args: argparse.Namespace) -> int:
+    signal, sr = _load_input(args.input)
+    beats, bpm = track_beats(signal, sr)
+    print(f"速度约 {bpm:.1f} BPM，检出 {beats.size} 个节拍点")
+    if args.show_beats and beats.size:
+        print("  " + ", ".join(f"{t:.2f}" for t in beats))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """构造顶层参数解析器及各子命令。"""
     parser = argparse.ArgumentParser(
@@ -89,6 +99,11 @@ def build_parser() -> argparse.ArgumentParser:
     key = subparsers.add_parser("key", help="估计整体调性")
     key.add_argument("input", help="输入 WAV 文件路径")
     key.set_defaults(handler=_cmd_key)
+
+    tempo = subparsers.add_parser("tempo", help="估计速度与节拍点")
+    tempo.add_argument("input", help="输入 WAV 文件路径")
+    tempo.add_argument("--show-beats", action="store_true", help="同时打印各节拍时间")
+    tempo.set_defaults(handler=_cmd_tempo)
 
     return parser
 
