@@ -24,6 +24,9 @@ dev = [
     "pre-commit>=3.0",
 ]
 
+[project.scripts]
+raga = "raga.cli:main"
+
 [tool.setuptools.packages.find]
 include = ["raga*"]
 
