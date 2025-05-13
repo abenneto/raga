@@ -44,9 +44,7 @@ class MidiTrack:
     name: str = ""
     notes: list[NoteEvent] = field(default_factory=list)
 
-    def add_note(
-        self, pitch: int, start_tick: int, duration_tick: int, velocity: int = 80
-    ) -> None:
+    def add_note(self, pitch: int, start_tick: int, duration_tick: int, velocity: int = 80) -> None:
         self.notes.append(NoteEvent(pitch, start_tick, duration_tick, velocity))
 
     def _encode(self) -> bytes:
