@@ -35,11 +35,13 @@ def chromagram(
     hop_length: int = 1024,
     fmin: float = 55.0,
     power: float = 2.0,
+    min_energy: float = 1e-8,
 ) -> FloatArray:
     """计算色度图，返回 ``(n_frames, 12)`` 的矩阵，列对应 C, C#, ..., B。
 
     每帧把功率谱按频点音级累加到 12 个桶里。``n_fft`` 默认取得较大，以便在低音区把相邻
-    半音分开——频率分辨率 ``sr / n_fft`` 需要小于最低音附近的半音间隔。
+    半音分开——频率分辨率 ``sr / n_fft`` 需要小于最低音附近的半音间隔。能量低于
+    ``min_energy`` 的帧（静音 / 底噪）整帧置零，避免噪声被归一化放大成虚假音级。
     """
     spec = np.abs(stft(as_float_array(signal), n_fft=n_fft, hop_length=hop_length)) ** power
     classes = pitch_class_map(sample_rate, n_fft, fmin=fmin)
@@ -50,6 +52,9 @@ def chromagram(
         cols = classes == pc
         if np.any(cols):
             chroma[:, pc] = spec[:, cols].sum(axis=1)
+
+    silent = chroma.sum(axis=1) < min_energy
+    chroma[silent] = 0.0
     return chroma
 
 
