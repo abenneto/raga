@@ -6,7 +6,7 @@ import numpy as np
 
 from raga.cli import main
 from raga.io import write_wav
-from raga.theory import midi_to_hz
+from raga.notes import midi_to_hz
 
 
 def _write_tone(path, midi, sr=22050, duration=1.0) -> None:

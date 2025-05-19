@@ -26,10 +26,10 @@ from raga.exceptions import RagaError
 from raga.generate import random_walk_melody
 from raga.io import read_wav
 from raga.key import estimate_key
+from raga.notes import note_name_to_midi
 from raga.pitch import estimate_f0, f0_to_midi
 from raga.score import write_midi
 from raga.tempo import track_beats
-from raga.theory import note_name_to_midi
 
 
 def _load_input(path: str) -> tuple:

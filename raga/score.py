@@ -12,7 +12,7 @@ from pathlib import Path
 from raga.exceptions import InvalidParameterError
 from raga.midi.reader import read_midi as _read_midi_file
 from raga.midi.writer import MidiFile, MidiTrack
-from raga.theory import midi_to_note_name
+from raga.notes import midi_to_note_name
 
 
 @dataclass(frozen=True)

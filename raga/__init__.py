@@ -21,12 +21,12 @@ from raga.generate import MarkovMelody, chord_progression, random_walk_melody
 from raga.io import read_wav, write_wav
 from raga.key import KeyResult, estimate_key
 from raga.melody import MelodyNote, extract_melody
+from raga.notes import hz_to_midi, midi_to_hz, midi_to_note_name, note_name_to_midi
 from raga.onset import detect_onsets, spectral_flux
 from raga.pitch import estimate_f0, f0_to_midi, voiced_flags
 from raga.score import Note, Score, Track, read_score, write_midi
 from raga.spectral import spectrogram, stft
 from raga.tempo import estimate_tempo, track_beats
-from raga.theory import hz_to_midi, midi_to_hz, midi_to_note_name, note_name_to_midi
 
 __version__ = "0.0.1"
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from raga import chroma, theory
+from raga import chroma, notes
 
 
 def test_chromagram_shape(a4_tone, sample_rate) -> None:
@@ -15,7 +15,7 @@ def test_chromagram_shape(a4_tone, sample_rate) -> None:
 
 def test_pure_tone_peaks_at_its_class(sine_wave, sample_rate) -> None:
     # C5 ≈ 523.25 Hz，音级应为 C（0）。
-    freq = theory.midi_to_hz(72)
+    freq = notes.midi_to_hz(72)
     c = chroma.chromagram(sine_wave(float(freq), 1.0), sample_rate, n_fft=8192, hop_length=2048)
     avg = c.mean(axis=0)
     assert int(np.argmax(avg)) == 0
