@@ -46,12 +46,11 @@ def chromagram(
     spec = np.abs(stft(as_float_array(signal), n_fft=n_fft, hop_length=hop_length)) ** power
     classes = pitch_class_map(sample_rate, n_fft, fmin=fmin)
 
-    n_frames = spec.shape[0]
-    chroma = np.zeros((n_frames, SEMITONES_PER_OCTAVE), dtype=np.float64)
-    for pc in range(SEMITONES_PER_OCTAVE):
-        cols = classes == pc
-        if np.any(cols):
-            chroma[:, pc] = spec[:, cols].sum(axis=1)
+    # 用一个 (12, n_bins) 的 0/1 折叠矩阵一次性把频点归并到音级，避免逐音级的 Python 循环。
+    valid = classes >= 0
+    fold = np.zeros((SEMITONES_PER_OCTAVE, classes.size), dtype=np.float64)
+    fold[classes[valid], np.nonzero(valid)[0]] = 1.0
+    chroma = spec @ fold.T
 
     silent = chroma.sum(axis=1) < min_energy
     chroma[silent] = 0.0
