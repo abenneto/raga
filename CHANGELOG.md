@@ -5,6 +5,8 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-07-08
+
 ### Added
 - 音高估计（自相关 / YIN）、F0→音符量化与单声部旋律切分。
 - 色度图、Krumhansl 调性估计、模板匹配和弦识别与中值平滑。
@@ -13,6 +15,10 @@
 - 符号生成：随机游走旋律、马尔可夫模型、功能和声进行。
 - `raga` 命令行：`pitch` / `chords` / `key` / `tempo` / `gen` 子命令。
 
+### Changed
+- 自相关基频改为在局部极大里挑峰，避免纯音的高八度误判。
+- 色度折叠改为矩阵乘，去掉逐音级的 Python 循环。
+
 ## [0.0.1]
 
 ### Added
@@ -20,5 +26,6 @@
 - WAV 读写、分帧加窗、STFT 与谱图等基础短时分析原语。
 - 音名 / 音级与频率换算工具。
 
-[Unreleased]: https://github.com/abenneto/raga/compare/v0.0.1...HEAD
+[Unreleased]: https://github.com/abenneto/raga/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/abenneto/raga/compare/v0.0.1...v0.1.0
 [0.0.1]: https://github.com/abenneto/raga/releases/tag/v0.0.1
