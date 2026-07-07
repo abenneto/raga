@@ -7,8 +7,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from raga.exceptions import InvalidParameterError
+from raga.midi.reader import read_midi as _read_midi_file
 from raga.midi.writer import MidiFile, MidiTrack
 from raga.theory import midi_to_note_name
 
@@ -91,3 +93,29 @@ def score_to_midi(score: Score, ticks_per_beat: int = 480) -> MidiFile:
             mtrack.add_note(note.pitch, start, max(1, dur), velocity=note.velocity)
         midi.add_track(mtrack)
     return midi
+
+
+def midi_to_score(midi: MidiFile) -> Score:
+    """把 :class:`~raga.midi.writer.MidiFile` 还原成 :class:`Score`（tick -> 秒）。"""
+    ticks_per_beat = midi.ticks_per_beat
+    tempo = midi.tempo_bpm
+    seconds_per_tick = 60.0 / (tempo * ticks_per_beat)
+    score = Score(tempo_bpm=tempo, tracks=[])
+    for mtrack in midi.tracks:
+        track = Track(name=mtrack.name)
+        for note in mtrack.notes:
+            start = note.start_tick * seconds_per_tick
+            end = (note.start_tick + note.duration_tick) * seconds_per_tick
+            track.notes.append(Note(note.pitch, start, end, velocity=note.velocity))
+        score.add_track(track)
+    return score
+
+
+def write_midi(score: Score, path: str | Path, ticks_per_beat: int = 480) -> None:
+    """把乐谱写成 ``.mid`` 文件的便捷函数。"""
+    score_to_midi(score, ticks_per_beat=ticks_per_beat).save(path)
+
+
+def read_score(path: str | Path) -> Score:
+    """读取 ``.mid`` 文件并转成 :class:`Score` 的便捷函数。"""
+    return midi_to_score(_read_midi_file(path))
