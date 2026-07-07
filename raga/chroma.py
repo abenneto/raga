@@ -8,9 +8,10 @@ from __future__ import annotations
 
 import numpy as np
 
+from raga.exceptions import InvalidParameterError
 from raga.spectral import fft_frequencies, stft
 from raga.theory import SEMITONES_PER_OCTAVE, hz_to_midi
-from raga.utils import FloatArray, as_float_array
+from raga.utils import EPS, FloatArray, as_float_array
 
 
 def pitch_class_map(sample_rate: int, n_fft: int, fmin: float = 55.0) -> np.ndarray:
@@ -50,3 +51,26 @@ def chromagram(
         if np.any(cols):
             chroma[:, pc] = spec[:, cols].sum(axis=1)
     return chroma
+
+
+def normalize_chroma(chroma: FloatArray, norm: str = "l1") -> FloatArray:
+    """逐帧归一化色度向量。
+
+    ``"l1"`` 让每帧 12 维之和为 1（近似“音级能量分布”），``"l2"`` 归一到单位长度，
+    ``"max"`` 把每帧最大值缩放到 1。近乎静音的帧（范数接近 0）保持为零，不会放大噪声。
+    """
+    vecs = np.asarray(chroma, dtype=np.float64)
+    if norm == "l1":
+        denom = np.sum(np.abs(vecs), axis=1, keepdims=True)
+    elif norm == "l2":
+        denom = np.linalg.norm(vecs, axis=1, keepdims=True)
+    elif norm == "max":
+        denom = np.max(np.abs(vecs), axis=1, keepdims=True)
+    else:
+        raise InvalidParameterError(f"未知的归一化方式：{norm!r}")
+    return vecs / np.maximum(denom, EPS)
+
+
+def mean_chroma(chroma: FloatArray) -> FloatArray:
+    """把整段的色度图沿时间取平均，得到一个 12 维的音级分布，便于估计整体调性。"""
+    return np.asarray(chroma, dtype=np.float64).mean(axis=0)
