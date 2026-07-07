@@ -28,7 +28,7 @@ from raga.score import Note, Score, Track, read_score, write_midi
 from raga.spectral import spectrogram, stft
 from raga.tempo import estimate_tempo, track_beats
 
-__version__ = "0.0.1"
+__version__ = "0.1.0"
 
 __all__ = [
     "ChordSegment",
