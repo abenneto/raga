@@ -5,3 +5,8 @@
 """
 
 from __future__ import annotations
+
+from raga.chords.recognize import ChordSegment, recognize_chords
+from raga.chords.templates import chord_templates
+
+__all__ = ["ChordSegment", "chord_templates", "recognize_chords"]
