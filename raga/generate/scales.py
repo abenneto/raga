@@ -38,7 +38,11 @@ def build_scale(tonic: int, name: str, low: int = 48, high: int = 84) -> list[in
     大调白键。音域默认约为 C3..C6，覆盖常见旋律范围。
     """
     intervals = scale_intervals(name)
+    if low > high:
+        raise InvalidParameterError("音域下界不能高于上界")
     pitches = [pitch for pitch in range(low, high + 1) if (pitch - tonic) % 12 in intervals]
+    if not pitches:
+        raise InvalidParameterError("给定音域内没有任何音阶音")
     return pitches
 
 
