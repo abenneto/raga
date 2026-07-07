@@ -10,8 +10,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from raga.notes import hz_to_midi
 from raga.pitch import estimate_f0
-from raga.theory import hz_to_midi
 from raga.utils import FloatArray, frame_times
 
 

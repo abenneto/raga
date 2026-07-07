@@ -92,4 +92,3 @@ def note_name_to_midi(name: str) -> int:
     except ValueError as exc:
         raise InvalidParameterError(f"无法识别的八度：{name!r}") from exc
     return (octave + 1) * SEMITONES_PER_OCTAVE + pc
-

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from raga.theory import SEMITONES_PER_OCTAVE, pitch_class_name
+from raga.notes import SEMITONES_PER_OCTAVE, pitch_class_name
 from raga.utils import FloatArray
 
 # 每种和弦品质的音程集合（相对根音的半音数）。

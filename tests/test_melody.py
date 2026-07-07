@@ -4,19 +4,19 @@ from __future__ import annotations
 
 import numpy as np
 
-from raga import melody, theory
+from raga import melody, notes
 
 
 def _tone(midi, sr, duration):
     t = np.arange(int(duration * sr), dtype=np.float64) / sr
-    return 0.5 * np.sin(2.0 * np.pi * float(theory.midi_to_hz(midi)) * t)
+    return 0.5 * np.sin(2.0 * np.pi * float(notes.midi_to_hz(midi)) * t)
 
 
 def test_quantize_f0_marks_unvoiced() -> None:
     f0 = np.array([0.0, 440.0, 0.0])
     pitches = melody.quantize_f0(f0)
     assert pitches[0] == -1
-    assert pitches[1] == theory.A4_MIDI
+    assert pitches[1] == notes.A4_MIDI
     assert pitches[2] == -1
 
 

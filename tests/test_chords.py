@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from raga import theory
+from raga import notes
 from raga.chords import recognize_chords
 from raga.chords.recognize import label_frames, smooth_labels
 from raga.chords.templates import chord_templates
@@ -14,7 +14,7 @@ def _chord_audio(midis, sr, duration=2.0):
     t = np.arange(int(duration * sr), dtype=np.float64) / sr
     sig = np.zeros_like(t)
     for m in midis:
-        sig += np.sin(2.0 * np.pi * float(theory.midi_to_hz(m)) * t)
+        sig += np.sin(2.0 * np.pi * float(notes.midi_to_hz(m)) * t)
     return sig / len(midis)
 
 

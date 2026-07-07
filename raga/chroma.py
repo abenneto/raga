@@ -9,8 +9,8 @@ from __future__ import annotations
 import numpy as np
 
 from raga.exceptions import InvalidParameterError
+from raga.notes import SEMITONES_PER_OCTAVE, hz_to_midi
 from raga.spectral import fft_frequencies, stft
-from raga.theory import SEMITONES_PER_OCTAVE, hz_to_midi
 from raga.utils import EPS, FloatArray, as_float_array
 
 

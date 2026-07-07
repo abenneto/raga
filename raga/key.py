@@ -11,7 +11,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from raga.chroma import chromagram, mean_chroma
-from raga.theory import SEMITONES_PER_OCTAVE, pitch_class_name
+from raga.notes import SEMITONES_PER_OCTAVE, pitch_class_name
 from raga.utils import FloatArray
 
 # Krumhansl & Kessler (1982) 的调性感知权重（未归一化），分别对应大调与小调。

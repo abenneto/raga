@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from raga import pitch, theory
+from raga import notes, pitch
 
 
 @pytest.mark.parametrize("method", ["yin", "autocorrelation"])
@@ -37,7 +37,7 @@ def test_f0_to_midi_quantized(sine_wave, sample_rate) -> None:
     midi = pitch.f0_to_midi(f0, quantize=True)
     voiced = midi[~np.isnan(midi)]
     # A4 的 MIDI 音高是 69。
-    assert np.median(voiced) == pytest.approx(theory.A4_MIDI, abs=0.5)
+    assert np.median(voiced) == pytest.approx(notes.A4_MIDI, abs=0.5)
 
 
 def test_unknown_method_raises(sine_wave, sample_rate) -> None:

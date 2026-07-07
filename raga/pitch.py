@@ -14,7 +14,7 @@ from numpy.typing import NDArray
 
 from raga.exceptions import InvalidParameterError
 from raga.framing import frame_signal
-from raga.theory import hz_to_midi
+from raga.notes import hz_to_midi
 from raga.utils import FloatArray, as_float_array, next_power_of_two
 
 # 面向乐器的默认搜索范围（Hz）：约 A1 到 C7。
