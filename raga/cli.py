@@ -23,10 +23,13 @@ import numpy as np
 from raga import __version__
 from raga.chords import recognize_chords
 from raga.exceptions import RagaError
+from raga.generate import random_walk_melody
 from raga.io import read_wav
 from raga.key import estimate_key
 from raga.pitch import estimate_f0, f0_to_midi
+from raga.score import write_midi
 from raga.tempo import track_beats
+from raga.theory import note_name_to_midi
 
 
 def _load_input(path: str) -> tuple:
@@ -76,6 +79,20 @@ def _cmd_tempo(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_gen(args: argparse.Namespace) -> int:
+    tonic = note_name_to_midi(args.tonic) % 12
+    score = random_walk_melody(
+        tonic=tonic,
+        scale=args.scale,
+        n_notes=args.notes,
+        tempo_bpm=args.tempo,
+        seed=args.seed,
+    )
+    write_midi(score, args.output)
+    print(f"已生成 {args.notes} 音符的 {args.tonic} {args.scale} 旋律 -> {args.output}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """构造顶层参数解析器及各子命令。"""
     parser = argparse.ArgumentParser(
@@ -104,6 +121,15 @@ def build_parser() -> argparse.ArgumentParser:
     tempo.add_argument("input", help="输入 WAV 文件路径")
     tempo.add_argument("--show-beats", action="store_true", help="同时打印各节拍时间")
     tempo.set_defaults(handler=_cmd_tempo)
+
+    gen = subparsers.add_parser("gen", help="生成旋律并写成 MIDI")
+    gen.add_argument("-o", "--output", default="melody.mid", help="输出 MIDI 路径")
+    gen.add_argument("--tonic", default="C", help="主音音名，如 C、A、F#")
+    gen.add_argument("--scale", default="major", help="调式名，如 major、dorian、pentatonic_minor")
+    gen.add_argument("--notes", type=int, default=16, help="音符数")
+    gen.add_argument("--tempo", type=float, default=100.0, help="速度（BPM）")
+    gen.add_argument("--seed", type=int, default=None, help="随机种子，用于可复现")
+    gen.set_defaults(handler=_cmd_gen)
 
     return parser
 
