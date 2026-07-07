@@ -52,7 +52,9 @@ def estimate_tempo(
         return 0.0
     best_lag = int(np.argmax(segment)) + min_lag
     frames_per_sec = sample_rate / hop_length
-    return float(60.0 * frames_per_sec / best_lag)
+    bpm = 60.0 * frames_per_sec / best_lag
+    # 亚滞后与边界效应偶尔会把 BPM 顶出搜索区间，夹回来保证结果始终自洽。
+    return float(np.clip(bpm, min_bpm, max_bpm))
 
 
 def _beat_track_envelope(envelope: FloatArray, period: float, tightness: float) -> FloatArray:
