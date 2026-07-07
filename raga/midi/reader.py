@@ -77,8 +77,9 @@ def _parse_track(body: bytes) -> tuple[MidiTrack, int | None]:
             pos += 2
             _handle_note(track, pending, event, channel, pitch, velocity, abs_tick)
         else:
-            # 其它通道消息：按最常见的两字节数据跳过。
-            pos += 2
+            # 其它通道消息：Program Change (0xC0) 与 Channel Pressure (0xD0) 只有 1 个数据
+            # 字节，其余（控制器、弯音等）有 2 个。按 1 字节跳过会错位，需分别处理。
+            pos += 1 if event in (0xC0, 0xD0) else 2
 
     return track, tempo_us
 
