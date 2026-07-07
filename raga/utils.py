@@ -48,9 +48,3 @@ def frame_times(n_frames: int, hop_length: int, sample_rate: int) -> FloatArray:
     check_positive("hop_length", hop_length)
     check_positive("sample_rate", sample_rate)
     return np.arange(n_frames, dtype=np.float64) * hop_length / sample_rate
-
-
-def normalize_columns(matrix: FloatArray, ord: float = 2.0) -> FloatArray:
-    """按列归一化（默认 L2）。全零列保持为零，不会产生 NaN。"""
-    norms = np.linalg.norm(matrix, ord=ord, axis=0, keepdims=True)
-    return matrix / np.maximum(norms, EPS)
